@@ -1,0 +1,202 @@
+> Using Aor_checklist
+> Using Vakalatnama
+> Using Condonation_delay
+> Using Slice_types
+
+# Tests — advocate checklist, vakalatnama, condonation of delay
+
+## Advocate checklist
+
+```catala
+#[test]
+declaration scope TestChecklistGeneric:
+  output r content Aor_checklist.AorChecklist
+
+scope TestChecklistGeneric:
+  definition r equals
+    output of Aor_checklist.AorChecklist with {
+      -- facts: Aor_checklist.ChecklistFacts {
+        -- filing_year: 2026
+        -- detected_defect: GenericAbsentOrOldFormat
+      }
+    }
+  assertion r.fires
+  assertion r.outcome = FindingOutcome
+  assertion r.consequence_level = CFlag
+
+#[test]
+declaration scope TestChecklistNewFormat:
+  output r content Aor_checklist.AorChecklist
+
+scope TestChecklistNewFormat:
+  definition r equals
+    output of Aor_checklist.AorChecklist with {
+      -- facts: Aor_checklist.ChecklistFacts {
+        -- filing_year: 2025
+        -- detected_defect: NewFormatNotFiled
+      }
+    }
+  assertion r.fires
+  assertion r.consequence_level = CFlag
+
+#[test]
+declaration scope TestChecklistEra:
+  output r content Aor_checklist.AorChecklist
+
+scope TestChecklistEra:
+  definition r equals
+    output of Aor_checklist.AorChecklist with {
+      -- facts: Aor_checklist.ChecklistFacts {
+        -- filing_year: 2023
+        -- detected_defect: GenericAbsentOrOldFormat
+      }
+    }
+  assertion r.suppressed_by_era
+  assertion not r.fires
+  assertion r.outcome = NotFired
+
+#[test]
+declaration scope TestChecklistNoDefect:
+  output r content Aor_checklist.AorChecklist
+
+scope TestChecklistNoDefect:
+  definition r equals
+    output of Aor_checklist.AorChecklist with {
+      -- facts: Aor_checklist.ChecklistFacts {
+        -- filing_year: 2026
+        -- detected_defect: NoChecklistDefect
+      }
+    }
+  assertion not r.fires
+```
+
+## Vakalatnama — one flag per filing, every sub-type
+
+```catala
+#[test]
+declaration scope TestVakExecution:
+  output r content Vakalatnama.VakalatnamaExecution
+
+scope TestVakExecution:
+  definition r equals
+    output of Vakalatnama.VakalatnamaExecution with {
+      -- facts: Vakalatnama.VakalatnamaFacts {
+        -- filing_year: 2026
+        -- detected_defect: ExecutionDefect
+      }
+    }
+  assertion r.fires
+  assertion r.outcome = FindingOutcome
+  assertion r.consequence_level = CFlag
+
+#[test]
+declaration scope TestVakSignature:
+  output r content Vakalatnama.VakalatnamaExecution
+
+scope TestVakSignature:
+  definition r equals
+    output of Vakalatnama.VakalatnamaExecution with {
+      -- facts: Vakalatnama.VakalatnamaFacts {
+        -- filing_year: 2025
+        -- detected_defect: SignatureDefect
+      }
+    }
+  assertion r.fires
+  assertion r.consequence_level = CFlag
+
+#[test]
+declaration scope TestVakStamp:
+  output r content Vakalatnama.VakalatnamaExecution
+
+scope TestVakStamp:
+  definition r equals
+    output of Vakalatnama.VakalatnamaExecution with {
+      -- facts: Vakalatnama.VakalatnamaFacts {
+        -- filing_year: 2026
+        -- detected_defect: StampDefect
+      }
+    }
+  assertion r.fires
+
+#[test]
+declaration scope TestVakEra:
+  output r content Vakalatnama.VakalatnamaExecution
+
+scope TestVakEra:
+  definition r equals
+    output of Vakalatnama.VakalatnamaExecution with {
+      -- facts: Vakalatnama.VakalatnamaFacts {
+        -- filing_year: 2022
+        -- detected_defect: SignatureDefect
+      }
+    }
+  assertion r.suppressed_by_era
+  assertion not r.fires
+```
+
+## Condonation of delay — the three-way limitation gate
+
+```catala
+#[test]
+declaration scope TestCondonationTimeBarred:
+  output r content Condonation_delay.CondonationDelay
+
+scope TestCondonationTimeBarred:
+  definition r equals
+    output of Condonation_delay.CondonationDelay with {
+      -- facts: Condonation_delay.CondonationFacts {
+        -- limitation_status: TimeBarred
+        -- application_absent: true
+      }
+    }
+  assertion r.fires
+  assertion r.outcome = FindingOutcome
+  assertion r.consequence_level = CReturn
+
+#[test]
+declaration scope TestCondonationWithinTime:
+  output r content Condonation_delay.CondonationDelay
+
+scope TestCondonationWithinTime:
+  definition r equals
+    output of Condonation_delay.CondonationDelay with {
+      -- facts: Condonation_delay.CondonationFacts {
+        -- limitation_status: WithinTime
+        -- application_absent: true
+      }
+    }
+  assertion r.suppressed_within_time
+  assertion not r.fires
+  assertion r.outcome = NotFired
+
+#[test]
+declaration scope TestCondonationUnverifiable:
+  output r content Condonation_delay.CondonationDelay
+
+scope TestCondonationUnverifiable:
+  definition r equals
+    output of Condonation_delay.CondonationDelay with {
+      -- facts: Condonation_delay.CondonationFacts {
+        -- limitation_status: Unverifiable
+        -- application_absent: true
+      }
+    }
+  assertion not r.fires
+  assertion r.outcome = VerifyOutcome
+  assertion r.consequence_level = CVerify
+
+#[test]
+declaration scope TestCondonationApplicationPresent:
+  output r content Condonation_delay.CondonationDelay
+
+scope TestCondonationApplicationPresent:
+  definition r equals
+    output of Condonation_delay.CondonationDelay with {
+      -- facts: Condonation_delay.CondonationFacts {
+        -- limitation_status: TimeBarred
+        -- application_absent: false
+      }
+    }
+  assertion not r.fires
+  assertion r.outcome = NotFired
+```

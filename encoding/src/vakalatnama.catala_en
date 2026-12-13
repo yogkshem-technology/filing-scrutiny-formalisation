@@ -1,0 +1,74 @@
+> Module Vakalatnama
+
+> Using Slice_types
+
+# The vakalatnama — defective execution, signature, or stamp
+
+## Statutory anchor
+
+Supreme Court Rules, 2013 — Order IV Rule 7:
+
+*"An advocate-on-record shall, on his filing a memorandum of
+appearance on behalf of a party accompanied by a vakalatnama duly
+executed by the party, be entitled—*
+
+*(i) to act as well as to plead for the party in the matter and to
+conduct and prosecute before the Court all proceedings that may be
+taken in respect of the said matter or any application connected with
+the same or any decree or order passed therein including proceedings in
+taxation and applications for review; and*
+
+*(ii) to deposit and receive money on behalf of the said party."*
+
+(Sub-rule (b) — the Advocate-on-Record's certification or endorsement of
+the vakalatnama's execution — is excerpted in full in
+`sources/supreme_court_rules_2013_excerpts.md`.)
+
+Registry scrutiny anchor: the Registry's Modified Check List, Item 8(i) — whether the
+vakalatnama is properly executed by the petitioners and accepted and
+identified by the Advocate.
+
+Three defect forms appear in Registry practice: execution (the words
+identified / certified / accepted / satisfied missing above the
+Advocate-on-Record's signature), signature (unsigned, undated, not signed
+by all petitioners, names not printed below signatures, or the memorandum
+of appearance absent), and stamp (a required stamp absent, or a
+non-English stamp requiring translation — defect forms recorded in the
+maintainers' specification from Registry practice; the checklist item's
+own text covers execution, acceptance and identification). The defect input is a single-valued enumeration, so one filing carries one sub-defect value — the one-flag behaviour holds by input construction, not by aggregation logic (see the results note's fact-granularity limitation).
+
+## The typed facts
+
+```catala-metadata
+declaration enumeration VakalatnamaDefect:
+  -- NoVakDefect
+  -- ExecutionDefect
+  -- SignatureDefect
+  -- StampDefect
+declaration structure VakalatnamaFacts:
+  data filing_year content integer
+  data detected_defect content VakalatnamaDefect
+declaration scope VakalatnamaExecution:
+  input facts content VakalatnamaFacts
+  output suppressed_by_era content boolean
+  output fires content boolean
+  output outcome content Slice_types.Outcome
+  output consequence_level content Slice_types.Consequence
+```
+
+## Commencement, firing and the two axes
+
+```catala
+scope VakalatnamaExecution:
+  definition suppressed_by_era equals facts.filing_year < 2024
+  definition fires equals
+    (not suppressed_by_era)
+    and not (facts.detected_defect with pattern NoVakDefect)
+  definition outcome equals
+    if fires then FindingOutcome else NotFired
+  definition consequence_level equals
+    match outcome with pattern
+    -- FindingOutcome: CFlag
+    -- VerifyOutcome: CVerify
+    -- NotFired: CVerify
+```

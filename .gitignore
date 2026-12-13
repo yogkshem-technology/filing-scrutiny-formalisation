@@ -1,0 +1,6 @@
+.DS_Store
+.lake/
+_build/
+_targets/
+audit.out
+__MACOSX/

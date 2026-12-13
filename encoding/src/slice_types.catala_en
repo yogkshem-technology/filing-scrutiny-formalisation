@@ -1,0 +1,45 @@
+> Module Slice_types
+
+# Shared types for the formalised slice
+
+Two distinct verdict axes run through this encoding. The separation is
+the MODEL's: it reflects the maintainers' reading of Supreme Court of
+India Registry scrutiny practice (their specification, not a shipped
+source), distinguishing *how established a defect is* from *how severe
+its consequence band is*:
+
+- the OUTCOME axis says whether a check did not apply, was referred for
+  manual verification, or found an established defect;
+- the CONSEQUENCE axis is the severity band a finding reports under.
+
+A rule may refer an uncertain detection for manual verification without
+asserting a defect; an established finding carries the consequence band
+the rule's specification assigns.
+
+```catala-metadata
+declaration enumeration Outcome:
+  # Outcome axis. NotFired = the rule does not appear on the report row.
+  -- NotFired
+  # VerifyOutcome = detection uncertain, routed to manual confirmation
+  -- VerifyOutcome
+  -- FindingOutcome
+
+declaration enumeration Consequence:
+  # Consequence axis, ordered by consequence_rank below.
+  -- CNote
+  -- CVerify
+  -- CFlag
+  -- CFlagHigh
+  -- CReturn
+
+## Order embedding for the consequence axis: a <= b is compared via rank.
+declaration consequence_rank content integer
+  depends on c content Consequence
+  equals
+    match c with pattern
+    -- CNote: 0
+    -- CVerify: 1
+    -- CFlag: 2
+    -- CFlagHigh: 3
+    -- CReturn: 4
+```

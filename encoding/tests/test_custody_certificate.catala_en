@@ -1,0 +1,261 @@
+> Using Custody_certificate
+> Using Slice_types
+
+# Tests — custody certificate activation
+
+never-fire tests, one per activation layer, plus one test per resolution
+chain priority, the era gate, and the activate-with-defect positive case.
+Baseline facts: post-2024 bail_regular filing, the surrender entry answered "Yes", certificate
+absent (defect NotFiled).
+
+```catala
+declaration base_facts content Custody_certificate.CustodyFacts equals
+  Custody_certificate.CustodyFacts {
+    -- filing_year: 2026
+    -- bucket: BailRegular
+    -- surrender_entry: CustodyPositive
+    -- cert_check: AbsentCert
+    -- detected_defect: NotFiled
+  }
+```
+
+## Positive case — all layers pass: an established finding in the FLAG (HIGH) band
+
+```catala
+#[test]
+declaration scope TestActivateFires:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestActivateFires:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with { -- facts: base_facts }
+  assertion r.activation = Activate
+  assertion r.fires
+  assertion r.outcome = FindingOutcome
+  assertion r.consequence_level = CFlagHigh
+```
+
+## Counterexample 1 — the category layer: a general civil filing never fires
+
+Every other fact is maximally firing-shaped; the case-category layer
+alone must stop it — the certificate requirement does not arise outside
+the custody-possible categories.
+
+```catala
+#[test]
+declaration scope TestCategoryLayerCounterexample:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestCategoryLayerCounterexample:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace { -- bucket: CivilGeneral }
+    }
+  assertion not r.bucket_in_domain
+  assertion not r.fires
+```
+
+## Counterexample 2 — the custody-status layer: a discharged petitioner never fires
+
+The filing sits IN a custody-possible category (anti-corruption) — the
+category layer alone would not have stopped it; the proforma's negative
+surrender answer does. Within the domain, the status layer alone
+suppresses.
+
+```catala
+#[test]
+declaration scope TestCustodyLayerCounterexample:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestCustodyLayerCounterexample:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace {
+        -- bucket: CorruptionCbi
+        -- surrender_entry: CustodyNegative
+      }
+    }
+  assertion r.bucket_in_domain
+  assertion r.activation = Suppress
+  assertion not r.fires
+```
+
+## Commencement — a pre-2024 filing never fires
+
+```catala
+#[test]
+declaration scope TestCustodyEra:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestCustodyEra:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace { -- filing_year: 2023 }
+    }
+  assertion r.suppressed_by_era
+  assertion not r.fires
+  assertion r.outcome = NotFired
+```
+
+## The custody-status resolution priorities
+
+```catala
+#[test]
+declaration scope TestEntryUnknownCheckRecorded:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestEntryUnknownCheckRecorded:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace {
+        -- bucket: Ndps
+        -- surrender_entry: CustodyUnknown
+      }
+    }
+  assertion r.activation = Activate
+  assertion r.fires
+
+#[test]
+declaration scope TestEntryUnknownBailCategory:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestEntryUnknownBailCategory:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace {
+        -- surrender_entry: CustodyUnknown
+        -- cert_check: NotDispatched
+        -- detected_defect: NotProper
+      }
+    }
+  assertion r.activation = Activate
+
+#[test]
+declaration scope TestEntryAbsentCheckRecorded:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestEntryAbsentCheckRecorded:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace {
+        -- bucket: PmlaUapa
+        -- surrender_entry: EntryAbsent
+      }
+    }
+  assertion r.activation = Activate
+  assertion r.fires
+
+#[test]
+declaration scope TestEntryAbsentAnticipatory:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestEntryAbsentAnticipatory:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace {
+        -- bucket: BailAnticipatory
+        -- surrender_entry: EntryAbsent
+        -- cert_check: NotDispatched
+      }
+    }
+  assertion r.activation = Suppress
+  assertion not r.fires
+
+#[test]
+declaration scope TestUnresolvedReferred:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestUnresolvedReferred:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace {
+        -- bucket: DeathLife
+        -- surrender_entry: CustodyUnknown
+        -- cert_check: NotDispatched
+        -- detected_defect: NotFiled
+      }
+    }
+  assertion r.activation = VerifyActivation
+  assertion not r.fires
+  assertion r.outcome = VerifyOutcome
+  assertion r.consequence_level = CVerify
+```
+
+## Domain unknown — unclassified bucket routes to VERIFY, never asserts
+
+```catala
+#[test]
+declaration scope TestDomainUnknownVerify:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestDomainUnknownVerify:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace { -- bucket: Unclassified }
+    }
+  assertion r.bucket_domain_unknown
+  assertion not r.fires
+  assertion r.outcome = VerifyOutcome
+```
+
+## Category cannot be established: a detected defect still surfaces
+
+An unclassified case category with the custody chain at its last
+priority: the chain result is immaterial — a detected defect surfaces
+for manual verification, never silently dropped.
+
+```catala
+#[test]
+declaration scope TestSafeModeChainUnresolved:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestSafeModeChainUnresolved:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace {
+        -- bucket: Unclassified
+        -- surrender_entry: CustodyUnknown
+        -- cert_check: NotDispatched
+      }
+    }
+  assertion r.bucket_domain_unknown
+  assertion r.activation = VerifyActivation
+  assertion not r.fires
+  assertion r.outcome = VerifyOutcome
+
+#[test]
+declaration scope TestSafeModeChainSuppress:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestSafeModeChainSuppress:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace {
+        -- bucket: Unclassified
+        -- surrender_entry: CustodyNegative
+      }
+    }
+  assertion r.bucket_domain_unknown
+  assertion r.activation = Suppress
+  assertion not r.fires
+  assertion r.outcome = VerifyOutcome
+```
+
+## No defect detected — nothing fires even with all layers active
+
+```catala
+#[test]
+declaration scope TestNoDefectNoFire:
+  output r content Custody_certificate.CustodyCertificate
+
+scope TestNoDefectNoFire:
+  definition r equals
+    output of Custody_certificate.CustodyCertificate with {
+      -- facts: base_facts but replace {
+        -- cert_check: PresentHigh
+        -- detected_defect: NoDefect
+      }
+    }
+  assertion not r.fires
+  assertion r.outcome = NotFired
+```

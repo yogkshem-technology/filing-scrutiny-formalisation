@@ -1,0 +1,165 @@
+> Module Vernacular_translation
+
+> Using Slice_types
+
+# Vernacular documents without translation or exemption application
+
+## Statutory anchor
+
+Supreme Court Rules, 2013 — Order VIII Rule 2:
+
+*"No document in language other than English shall be used for the purpose
+of any proceedings before the Court, unless it is accompanied by: (a) a
+translation agreed to by both parties; or (b) a translation certified to
+be true translation by a translator appointed by the Court; or (c) the
+said document is translated by a translator appointed or approved and
+notified by the Court."*
+
+The Rule, quoted exactly above (and excerpted with its Explanation in
+`sources/supreme_court_rules_2013_excerpts.md`), is the statutory
+background. What this file encodes is the Registry's scrutiny checklist
+item (Annexure C, Item 5) with its two compliance paths; the Rule's
+three limbs are not separately modelled.
+
+Registry scrutiny anchor — Circular F.No. 02/Judl/2025 (effective
+21 January 2025), Annexure C, Item 5:
+
+*"If there are any vernacular documents/portions/lines and translation of
+such documents are not filed, whether application for exemption from filing
+Official Translation, with affidavit and court fee, has been filed?"*
+
+The item admits two compliance paths: (1) a certified English translation
+filed as a numbered annexure in the index; or (2) an application for
+exemption from filing the Official Translation, accompanied by an affidavit
+and the court fee — the application alone, without its two accompaniments,
+is insufficient.
+
+## The typed facts this rule consumes
+
+The encoding consumes facts a document check establishes: whether
+non-English content is present, and whether either compliance path is on
+record. Where those presence facts cannot be established from the record,
+the rule abstains and refers the question for manual verification rather
+than asserting either way.
+
+```catala-metadata
+declaration structure VernacularFacts:
+  # The checklist item exists from 21 January 2025 (the circular's
+  # effective date); earlier filings are checked under the predecessor
+  # checklist items and are outside this rule.
+  data diary_year content integer
+  # Non-English content detected in the filing's annexures or orders.
+  data vernacular_content_present content boolean
+  # False when the record cannot be read well enough to establish the
+  # presence facts below; the rule then abstains.
+  data presence_determinable content boolean
+  # Compliance path 1: certified English translation on the index.
+  data translation_present content boolean
+  # Compliance path 2: the exemption application and its two required
+  # accompaniments. The application alone is insufficient.
+  data ot_exemption_ia_present content boolean
+  data ot_ia_has_affidavit content boolean
+  data ot_ia_has_court_fee content boolean
+
+declaration enumeration GateCondition:
+  # The evaluation's possible readings of the record.
+  -- NotApplicable      # no vernacular content: the item does not arise
+  -- TranslationOnRecord    # translation present — compliance path 1 taken
+  -- ExemptionComplete    # translation absent, exemption application complete — path 2
+  -- ZeroCompliance    # neither path taken — zero compliance
+  -- ExemptionIncomplete    # exemption application present but incomplete
+  -- RecordUnreadable    # presence not determinable — abstain
+
+declaration scope VernacularTranslation:
+  input facts content VernacularFacts
+  output suppressed_by_era content boolean
+  output gate_condition content GateCondition
+  output fires content boolean
+  output outcome content Slice_types.Outcome
+  output consequence_level content Slice_types.Consequence
+```
+
+## Commencement
+
+```catala
+scope VernacularTranslation:
+  # Annexure C Item 5 did not exist before the 2025 circular; pre-2025
+  # filings fall to the predecessor checklist items, outside this rule.
+  definition suppressed_by_era equals facts.diary_year < 2025
+```
+
+## The either/or evaluation
+
+The base case is the defect the checklist item exists for — vernacular
+content with zero compliance — and each refinement is an exception, in
+priority order. Each exception repeats its full condition; exceptions do
+not inherit the conditions of their base case.
+
+```catala
+scope VernacularTranslation:
+  # Base case — the item's defect: vernacular content present and, by the
+  # exceptions below not applying, no compliance path taken.
+  label base_zero_compliance
+  definition gate_condition equals ZeroCompliance
+
+  # The exemption application is present but lacks its affidavit or court
+  # fee — "with affidavit and court fee" is part of the item's text.
+  label exc_exemption_incomplete exception base_zero_compliance
+  definition gate_condition
+  under condition
+    facts.ot_exemption_ia_present
+    and not (facts.ot_ia_has_affidavit and facts.ot_ia_has_court_fee)
+  consequence equals ExemptionIncomplete
+
+  # Compliance path 2 taken: exemption application with affidavit and
+  # court fee on record.
+  label exc_exemption_complete exception exc_exemption_incomplete
+  definition gate_condition
+  under condition
+    facts.ot_exemption_ia_present
+    and facts.ot_ia_has_affidavit and facts.ot_ia_has_court_fee
+  consequence equals ExemptionComplete
+
+  # Compliance path 1 taken: certified English translation on the index.
+  label exc_translation exception exc_exemption_complete
+  definition gate_condition
+  under condition facts.translation_present
+  consequence equals TranslationOnRecord
+
+  # The record cannot establish either path's presence — abstain and refer
+  # for manual verification.
+  label exc_unreadable exception exc_translation
+  definition gate_condition
+  under condition not facts.presence_determinable
+  consequence equals RecordUnreadable
+
+  # No vernacular content — the checklist item does not arise.
+  label exc_not_applicable exception exc_unreadable
+  definition gate_condition
+  under condition not facts.vernacular_content_present
+  consequence equals NotApplicable
+```
+
+## Firing, outcome and consequence — the two axes
+
+```catala
+scope VernacularTranslation:
+  definition fires equals
+    (not suppressed_by_era)
+    and (gate_condition = ZeroCompliance
+         or gate_condition = ExemptionIncomplete
+         or gate_condition = RecordUnreadable)
+
+  # OUTCOME AXIS: where vernacular content is present and NEITHER
+  # compliance path is on record, the defect is established by the record
+  # itself; every other firing reading refers the question for manual
+  # verification.
+  definition outcome equals
+    if not fires then NotFired
+    else if gate_condition = ZeroCompliance then FindingOutcome
+    else VerifyOutcome
+
+  # CONSEQUENCE AXIS: constant by construction — this rule's
+  # specification fixes its consequence at the manual-verification band.
+  definition consequence_level equals CVerify
+```

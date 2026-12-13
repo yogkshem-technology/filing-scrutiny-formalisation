@@ -1,0 +1,32 @@
+import FormalSlice
+open FormalSlice
+
+#print axioms VernacularTranslation.consequence_ceiling
+#print axioms VernacularTranslation.promote_only_zero_compliance
+#print axioms VernacularTranslation.zero_compliance_promotes
+#print axioms VernacularTranslation.others_never_promote
+#print axioms VernacularTranslation.era_soundness
+#print axioms VernacularTranslation.deterministic_record
+#print axioms CustodyCertificate.fires_implies_all_layers
+#print axioms CustodyCertificate.category_layer_counterexample
+#print axioms CustodyCertificate.custody_layer_counterexample
+#print axioms CustodyCertificate.custody_layer_counterexample_category_live
+#print axioms CustodyCertificate.era_soundness
+#print axioms CustodyCertificate.category_unknown_never_silent
+#print axioms AorChecklist.era_soundness
+#print axioms AorChecklist.fired_is_flag
+#print axioms VakalatnamaExecution.one_flag_per_filing
+#print axioms VakalatnamaExecution.era_soundness
+#print axioms CondonationDelay.promote_only_time_barred
+#print axioms CondonationDelay.within_time_suppresses
+#print axioms CondonationDelay.unverifiable_routes_verify
+#print axioms CondonationDelay.fired_is_return
+#print axioms Slice.vakalatnama_pagination_disjoint
+#print axioms Slice.vakalatnama_scan_disjoint
+#print axioms Slice.custody_two_codes_disjoint
+#print axioms Slice.predecessor_era_complement
+#print axioms Slice.declared_constraints
+#print axioms CustodyCertificate.deterministic_record
+#print axioms AorChecklist.deterministic_record
+#print axioms VakalatnamaExecution.deterministic_record
+#print axioms CondonationDelay.deterministic_record

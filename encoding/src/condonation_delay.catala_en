@@ -1,0 +1,69 @@
+> Module Condonation_delay
+
+> Using Slice_types
+
+# Condonation of delay — application not filed in a time-barred petition
+
+## Statutory anchor
+
+Limitation Act, 1963, Section 5 — paraphrased here (the section's
+authoritative text is the official statute): an application is required
+to invoke the power to condone delay. Supreme Court Rules, 2013 — Order
+XXI Rule 1 (the limitation periods for special leave petitions in civil
+matters) and Order XXII Rule 1 (the limitation periods in criminal
+matters, including the sentence-of-death variant); both are excerpted in
+`sources/supreme_court_rules_2013_excerpts.md`. Registry scrutiny
+anchors: the Registry's Modified Check List, Item 14, and Circular
+F.No. 02/Judl/2025, Annexure C, Item 13:
+
+*"If the petition is time barred, application for condonation of delay
+mentioning the no. of days of delay, with affidavit and court fee has been
+filed."*
+
+The rule's activation is three-way on the filing's limitation status:
+within time, the condonation question does not arise and the rule is
+suppressed; time-barred with the application absent, the defect is
+established by the record itself and reports in the RETURN band the
+specification assigns; where the limitation status cannot be established
+from the record, a detected absence is referred for manual verification
+and nothing is asserted.
+
+## The typed facts
+
+```catala-metadata
+declaration enumeration LimitationStatus:
+  -- WithinTime
+  -- TimeBarred
+  -- Unverifiable
+declaration structure CondonationFacts:
+  data limitation_status content LimitationStatus
+  data application_absent content boolean
+declaration scope CondonationDelay:
+  input facts content CondonationFacts
+  output suppressed_within_time content boolean
+  output fires content boolean
+  output outcome content Slice_types.Outcome
+  output consequence_level content Slice_types.Consequence
+```
+
+## The limitation gate, firing and the two axes
+
+```catala
+scope CondonationDelay:
+  definition suppressed_within_time equals
+    facts.limitation_status with pattern WithinTime
+  definition fires equals
+    facts.application_absent
+    and facts.limitation_status with pattern TimeBarred
+  definition outcome equals
+    if fires then FindingOutcome
+    else if facts.application_absent
+         and facts.limitation_status with pattern Unverifiable
+    then VerifyOutcome
+    else NotFired
+  definition consequence_level equals
+    match outcome with pattern
+    -- FindingOutcome: CReturn
+    -- VerifyOutcome: CVerify
+    -- NotFired: CVerify
+```

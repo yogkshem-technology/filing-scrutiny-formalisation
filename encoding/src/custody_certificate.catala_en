@@ -1,0 +1,203 @@
+> Module Custody_certificate
+
+> Using Slice_types
+
+# The custody certificate — surrender proof for petitioners in custody
+
+## Statutory anchor
+
+Supreme Court Rules, 2013 — Order XXII Rule 5:
+
+*"Where the petitioner has been sentenced to a term of imprisonment, the
+petition of appeal shall state whether the petitioner has surrendered and
+if he has surrendered then the petitioner shall, by way of proof of such
+surrender, file the certified copy of the order of the Court in which he
+has surrendered or a certificate of the competent officer of the Jail in
+which he is undergoing the sentence."*
+
+Registry scrutiny anchor: the Registry's Modified Check List, Item 18 (conviction/surrender
+proof).
+
+## The activation architecture
+
+The requirement arises only for a petitioner who may be in custody, so
+three layers stand between a detected certificate defect and an
+established finding, and all must hold:
+
+1. **commencement** — the encoding carries the scrutiny regime's
+   commencement as a condition;
+2. **the case-category layer** — the requirement arises only in the case
+   categories where custody is a realistic possibility (bail, money
+   laundering, narcotics, offences against women and children, capital
+   matters, anti-corruption); outside them a certificate question does
+   not arise, and where the category cannot be established the question
+   is referred for manual verification, never asserted;
+3. **the custody-status layer** — the filing's listing proforma (its own sworn pro-forma, per the
+   maintainers' specification of the current form) carries a surrender/custody entry asking whether the accused has
+   surrendered; that answer, the certificate check's own result, and the
+   bail-category signals resolve, in a fixed priority order, whether the
+   petitioner's custody makes the certificate requirement live.
+
+A certificate defect detected on a filing where these layers do not all
+hold is not a finding: the encoding proves that each layer is necessary.
+
+## The typed facts
+
+```catala-metadata
+declaration enumeration Bucket:
+  -- BailRegular
+  -- BailAnticipatory
+  -- PmlaUapa
+  -- Ndps
+  -- PocsoWomen
+  -- DeathLife
+  -- CorruptionCbi
+  -- BailCancellation
+  -- CivilGeneral
+  -- OtherBucket
+  -- Unclassified
+declaration enumeration SurrenderEntry:
+  -- CustodyPositive
+  -- CustodyNegative
+  -- CustodyUnknown
+  -- EntryAbsent
+declaration enumeration CertCheck:
+  -- NotDispatched
+  -- PresentHigh
+  -- PresentMedium
+  -- Discrepancy
+  -- AbsentCert
+declaration enumeration DefectSubtype:
+  -- NoDefect
+  -- NotFiled
+  -- NotProper
+  -- NameMismatch
+  -- TranslationRequired
+declaration enumeration Activation:
+  -- Activate
+  -- Suppress
+  -- VerifyActivation
+declaration structure CustodyFacts:
+  data filing_year content integer
+  data bucket content Bucket
+  data surrender_entry content SurrenderEntry
+  data cert_check content CertCheck
+  data detected_defect content DefectSubtype
+declaration scope CustodyCertificate:
+  input facts content CustodyFacts
+  output suppressed_by_era content boolean
+  output bucket_in_domain content boolean
+  output bucket_domain_unknown content boolean
+  output certificate_check_recorded content boolean
+  output activation content Activation
+  output fires content boolean
+  output outcome content Slice_types.Outcome
+  output consequence_level content Slice_types.Consequence
+```
+
+## Commencement
+
+```catala
+scope CustodyCertificate:
+  definition suppressed_by_era equals facts.filing_year < 2024
+```
+
+## The case-category layer
+
+```catala
+scope CustodyCertificate:
+  definition bucket_in_domain equals
+    match facts.bucket with pattern
+    -- BailRegular: true
+    -- BailAnticipatory: true
+    -- PmlaUapa: true
+    -- Ndps: true
+    -- PocsoWomen: true
+    -- DeathLife: true
+    -- CorruptionCbi: true
+    -- anything: false
+  definition bucket_domain_unknown equals
+    facts.bucket with pattern Unclassified
+```
+
+## The custody-status layer
+
+The resolution runs in a fixed priority order: an explicit surrender
+answer in the proforma's surrender entry decides first (yes activates; no
+suppresses); an unreadable or absent answer falls to the certificate
+check's own result and the bail-category signals; where nothing
+resolves, the question is referred for manual verification.
+
+```catala
+scope CustodyCertificate:
+  definition certificate_check_recorded equals
+    match facts.cert_check with pattern
+    -- NotDispatched: false
+    -- PresentHigh: true
+    -- PresentMedium: true
+    -- Discrepancy: true
+    -- AbsentCert: true
+  label unresolved
+  definition activation equals VerifyActivation
+  label entry_absent_anticipatory exception unresolved
+  definition activation
+  under condition
+    (facts.surrender_entry with pattern EntryAbsent)
+    and (facts.bucket with pattern BailAnticipatory)
+    and not certificate_check_recorded
+  consequence equals Suppress
+  label entry_absent_check_recorded exception entry_absent_anticipatory
+  definition activation
+  under condition
+    (facts.surrender_entry with pattern EntryAbsent) and certificate_check_recorded
+  consequence equals Activate
+  label entry_unknown_bail_category exception entry_absent_check_recorded
+  definition activation
+  under condition
+    (facts.surrender_entry with pattern CustodyUnknown)
+    and (facts.bucket with pattern BailRegular
+         or facts.bucket with pattern BailCancellation)
+  consequence equals Activate
+  label entry_unknown_check_recorded exception entry_unknown_bail_category
+  definition activation
+  under condition
+    (facts.surrender_entry with pattern CustodyUnknown) and certificate_check_recorded
+  consequence equals Activate
+  label surrender_no exception entry_unknown_check_recorded
+  definition activation
+  under condition facts.surrender_entry with pattern CustodyNegative
+  consequence equals Suppress
+  label surrender_yes exception surrender_no
+  definition activation
+  under condition facts.surrender_entry with pattern CustodyPositive
+  consequence equals Activate
+```
+
+## Firing and the two axes
+
+An established certificate defect — all layers live — reports in the
+FLAG (HIGH) band the specification assigns. Where the case category is
+unclassified, a detected defect is never silently dropped: it is
+referred for manual verification, whatever the custody chain says.
+
+```catala
+scope CustodyCertificate:
+  definition fires equals
+    (not suppressed_by_era)
+    and bucket_in_domain
+    and (activation = Activate)
+    and not (facts.detected_defect with pattern NoDefect)
+  definition outcome equals
+    if fires then FindingOutcome
+    else if (not suppressed_by_era)
+         and not (facts.detected_defect with pattern NoDefect)
+         and (bucket_domain_unknown
+              or (bucket_in_domain and activation = VerifyActivation))
+    then VerifyOutcome
+    else NotFired
+  definition consequence_level equals
+    match outcome with pattern
+    -- FindingOutcome: CFlagHigh
+    -- VerifyOutcome: CVerify
+    -- NotFired: CVerify
+```

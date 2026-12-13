@@ -1,0 +1,167 @@
+> Using Vernacular_translation
+> Using Slice_types
+
+# Tests — the vernacular translation evaluation
+
+Baseline facts: a post-2025 filing with vernacular content, presence
+determinable, no translation, no OT exemption IA.
+
+```catala
+declaration base_facts content Vernacular_translation.VernacularFacts equals
+  Vernacular_translation.VernacularFacts {
+    -- diary_year: 2026
+    -- vernacular_content_present: true
+    -- presence_determinable: true
+    -- translation_present: false
+    -- ot_exemption_ia_present: false
+    -- ot_ia_has_affidavit: false
+    -- ot_ia_has_court_fee: false
+  }
+```
+
+## Zero compliance — fires as an established finding
+
+```catala
+#[test]
+declaration scope TestZeroCompliance:
+  output r content Vernacular_translation.VernacularTranslation
+
+scope TestZeroCompliance:
+  definition r equals
+    output of Vernacular_translation.VernacularTranslation with { -- facts: base_facts }
+  assertion r.gate_condition = ZeroCompliance
+  assertion r.fires
+  assertion r.outcome = FindingOutcome
+  assertion Slice_types.consequence_rank of r.consequence_level
+    <= Slice_types.consequence_rank of CVerify
+```
+
+## Exemption application incomplete — fires, referred for verification
+
+```catala
+#[test]
+declaration scope TestExemptionIncomplete:
+  output r content Vernacular_translation.VernacularTranslation
+
+scope TestExemptionIncomplete:
+  definition r equals
+    output of Vernacular_translation.VernacularTranslation with {
+      -- facts: base_facts but replace {
+        -- ot_exemption_ia_present: true
+        -- ot_ia_has_affidavit: true
+      }
+    }
+  assertion r.gate_condition = ExemptionIncomplete
+  assertion r.fires
+  assertion r.outcome = VerifyOutcome
+  assertion Slice_types.consequence_rank of r.consequence_level
+    <= Slice_types.consequence_rank of CVerify
+```
+
+## Translation on record — compliance path 1, no fire
+
+```catala
+#[test]
+declaration scope TestTranslationOnRecord:
+  output r content Vernacular_translation.VernacularTranslation
+
+scope TestTranslationOnRecord:
+  definition r equals
+    output of Vernacular_translation.VernacularTranslation with {
+      -- facts: base_facts but replace { -- translation_present: true }
+    }
+  assertion r.gate_condition = TranslationOnRecord
+  assertion not r.fires
+  assertion r.outcome = NotFired
+```
+
+## Priority — translation present AND an incomplete application: path 1 wins
+
+```catala
+#[test]
+declaration scope TestTranslationOnRecordPriority:
+  output r content Vernacular_translation.VernacularTranslation
+
+scope TestTranslationOnRecordPriority:
+  definition r equals
+    output of Vernacular_translation.VernacularTranslation with {
+      -- facts: base_facts but replace {
+        -- translation_present: true
+        -- ot_exemption_ia_present: true
+      }
+    }
+  assertion r.gate_condition = TranslationOnRecord
+  assertion not r.fires
+```
+
+## Exemption application complete — compliance path 2, no fire
+
+```catala
+#[test]
+declaration scope TestExemptionComplete:
+  output r content Vernacular_translation.VernacularTranslation
+
+scope TestExemptionComplete:
+  definition r equals
+    output of Vernacular_translation.VernacularTranslation with {
+      -- facts: base_facts but replace {
+        -- ot_exemption_ia_present: true
+        -- ot_ia_has_affidavit: true
+        -- ot_ia_has_court_fee: true
+      }
+    }
+  assertion r.gate_condition = ExemptionComplete
+  assertion not r.fires
+  assertion r.outcome = NotFired
+```
+
+## Record unreadable — abstains, referred for verification
+
+```catala
+#[test]
+declaration scope TestRecordUnreadable:
+  output r content Vernacular_translation.VernacularTranslation
+
+scope TestRecordUnreadable:
+  definition r equals
+    output of Vernacular_translation.VernacularTranslation with {
+      -- facts: base_facts but replace { -- presence_determinable: false }
+    }
+  assertion r.gate_condition = RecordUnreadable
+  assertion r.fires
+  assertion r.outcome = VerifyOutcome
+```
+
+## No vernacular content — the item does not arise
+
+```catala
+#[test]
+declaration scope TestNotApplicable:
+  output r content Vernacular_translation.VernacularTranslation
+
+scope TestNotApplicable:
+  definition r equals
+    output of Vernacular_translation.VernacularTranslation with {
+      -- facts: base_facts but replace { -- vernacular_content_present: false }
+    }
+  assertion r.gate_condition = NotApplicable
+  assertion not r.fires
+  assertion r.outcome = NotFired
+```
+
+## Commencement — a pre-2025 filing never fires
+
+```catala
+#[test]
+declaration scope TestEraSuppression:
+  output r content Vernacular_translation.VernacularTranslation
+
+scope TestEraSuppression:
+  definition r equals
+    output of Vernacular_translation.VernacularTranslation with {
+      -- facts: base_facts but replace { -- diary_year: 2024 }
+    }
+  assertion r.suppressed_by_era
+  assertion not r.fires
+  assertion r.outcome = NotFired
+```

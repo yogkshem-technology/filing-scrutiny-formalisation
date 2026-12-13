@@ -1,0 +1,6 @@
+name = "formal_slice"
+version = "0.1.0"
+defaultTargets = ["FormalSlice"]
+
+[[lean_lib]]
+name = "FormalSlice"

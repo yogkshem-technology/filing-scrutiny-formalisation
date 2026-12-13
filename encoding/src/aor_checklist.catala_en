@@ -1,0 +1,60 @@
+> Module Aor_checklist
+
+> Using Slice_types
+
+# The Advocate-on-Record checklist — absent or in a superseded format
+
+## Statutory anchor
+
+Circular F.No. 02/Judl/2025, dated 9 January 2025 (effective 21 January
+2025) — the revised 15-item Advocate-on-Record Checklist (Annexure D),
+superseding all earlier checklist formats. The nearest provision of the
+Supreme Court Rules, 2013 is Order IV Rule 7, which governs the
+Advocate-on-Record's authority to act on a filed appearance; the checklist
+itself is the circular's creation.
+
+The defect takes two forms in Registry practice: the checklist absent
+altogether (or filed in a pre-circular format), and the checklist filed but
+not in the 15-point Annexure-D format the circular requires for filings
+after its effective date. Either form carries the same consequence band.
+The rule applies to every Special Leave Petition; one flag per filing.
+
+## The typed facts
+
+```catala-metadata
+declaration enumeration ChecklistDefect:
+  -- NoChecklistDefect
+  -- GenericAbsentOrOldFormat
+  -- NewFormatNotFiled
+declaration structure ChecklistFacts:
+  data filing_year content integer
+  data detected_defect content ChecklistDefect
+declaration scope AorChecklist:
+  input facts content ChecklistFacts
+  output suppressed_by_era content boolean
+  output fires content boolean
+  output outcome content Slice_types.Outcome
+  output consequence_level content Slice_types.Consequence
+```
+
+## Commencement, firing and the two axes
+
+Enforcement of the checklist requirement as a scrutiny defect begins with
+the 2024–2025 scrutiny regime; the encoding carries that commencement as a
+condition, and an established absence or format defect reports in the
+FLAG band the specification assigns.
+
+```catala
+scope AorChecklist:
+  definition suppressed_by_era equals facts.filing_year < 2024
+  definition fires equals
+    (not suppressed_by_era)
+    and not (facts.detected_defect with pattern NoChecklistDefect)
+  definition outcome equals
+    if fires then FindingOutcome else NotFired
+  definition consequence_level equals
+    match outcome with pattern
+    -- FindingOutcome: CFlag
+    -- VerifyOutcome: CVerify
+    -- NotFired: CVerify
+```

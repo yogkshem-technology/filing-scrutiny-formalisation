@@ -1,0 +1,8 @@
+[project]
+name = "nyave-formalisation-slice"
+include_dirs = ["src", "tests"]
+
+[[target]]
+name    = "slice"
+modules = ["Slice_types", "Vernacular_translation", "Custody_certificate", "Aor_checklist", "Vakalatnama", "Condonation_delay"]
+tests   = ["tests"]

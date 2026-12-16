@@ -90,10 +90,11 @@ reading's consequences exact.
 
 ## Exhibits
 
-Each rule will link one public Supreme Court of India defect sheet — the
+Each rule links one public Supreme Court of India defect sheet — the
 Registry's own published scrutiny record — exhibiting the defect the
-rule encodes, identified by diary number only; the exhibits are added
-after verification against the Court's records.
+rule encodes, identified by diary number only; each was verified
+against the Court's records as of 16 December 2026. See
+`exhibits/README.md`.
 
 ## License
 

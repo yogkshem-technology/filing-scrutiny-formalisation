@@ -8,6 +8,8 @@ Nyave was founded by [Vaibhav Aggarwal](https://www.linkedin.com/in/aggarwal-vai
 
 [Website](https://nyave.in) · [Nyave on LinkedIn](https://www.linkedin.com/company/145022045) · [Vaibhav on LinkedIn](https://www.linkedin.com/in/aggarwal-vaibhav/)
 
+Cite this work: [10.5281/zenodo.25565621](https://doi.org/10.5281/zenodo.25565621)
+
 ---
 
 ## Why we built this

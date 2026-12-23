@@ -2,7 +2,7 @@
 
 This repository takes five real rules that India's Supreme Court Registry uses to check Special Leave Petitions and turns them into **auditable, machine-checked code**.
 
-It is part of [Nyave](https://nyave.in), a deterministic pre-filing verification platform for Special Leave Petitions in the Supreme Court of India.
+It is maintained by the team behind [Nyave](https://nyave.in), a deterministic pre-filing verification platform for Special Leave Petitions in the Supreme Court of India.
 
 Nyave was founded by [Vaibhav Aggarwal](https://www.linkedin.com/in/aggarwal-vaibhav/), a litigant who filed two Special Leave Petitions that came back with returnable defects.
 
@@ -30,22 +30,22 @@ Translating a rule into a strict proof checker forces every hidden assumption in
 | Vakalatnama execution, signature, and stamp | Order IV Rule 7; Registry Modified Check List, Item 8(i) |
 | Condonation of delay application (time-barred filings) | Limitation Act 1963, s. 5; Order XXI Rule 1 / XXII Rule 1; Annexure C Item 13 |
 
-Each rule is linked to one real, public Supreme Court defect sheet in [`exhibits/`](exhibits/), and official rule excerpts are stored with SHA-256 checksums in [`sources/`](sources/) (see [`SOURCES.md`](SOURCES.md)).
+Each rule is linked to one real, public Supreme Court defect sheet in [`exhibits/`](exhibits/), and official rule excerpts are stored in [`sources/`](sources/), with their SHA-256 prefixes in [`SOURCES.md`](SOURCES.md). Section 5 of the Limitation Act is paraphrased.
 
 ## Why we wrote each rule twice
 
-- **Catala (`encoding/`):** A programming language built specifically for law. The official rule text sits right beside the code so a lawyer can compare them line by line.
-- **Lean 4 (`lean_slice/`):** A strict proof checker. We state properties the rules must obey (for example, that no two exceptions in a rule conflict), and Lean checks every step mathematically.
+- **Catala (`encoding/`):** A programming language built specifically for law. The rule sits right beside the code, quoted or paraphrased, so a lawyer can compare the two.
+- **Lean 4 (`lean_slice/`):** A strict proof checker. We state properties the rules must obey (for example, that the delay rule never flags a petition filed within time), and Lean checks every step mathematically.
 
-Every time the repository updates, GitHub Actions automatically rebuilds both versions from scratch and checks that no shortcuts (`sorry`, `native_decide`, or extra axioms) were used.
+Every time the repository updates, GitHub Actions automatically rebuilds both versions from scratch and checks that the Lean proofs use no shortcuts (`sorry`, `native_decide`, or axioms outside a short permitted list).
 
 ## What this proves — and what it doesn't
 
-- **It proves:** The five-rule model satisfies the properties we declared for it, with no skipped proof steps. Anyone can reproduce the result. It is not a claim that the model is free of every possible contradiction.
+- **It proves:** The five-rule formal model satisfies the properties we declared for it, reproducibly and with no skipped proof steps. It is not a claim that no contradiction of any kind exists.
 - **It does not prove:** anything about Nyave's production system, or that a court will always read a rule the same way. A proof checks the consequences of a model; lawyers still decide whether the model reflects the law correctly.
 - **Known limits (detailed in [`RESULTS.md`](RESULTS.md)):**
   - The Catala and Lean 4 versions were ported by hand and reviewed, not mechanically checked against each other in CI.
-  - Calendar-year gates, custody categories, and some simplified paths come from the maintainers' specifications rather than the full statutory dates.
+  - Calendar-year gates, custody categories, the surrender entry, and severity levels come from the maintainers' specification, not from quoted legal text. Some legal paths are simplified.
   - The recorded comparison against 11 real filings (55 verdict pairs: 49 agreed, 6 diverged where production stayed more conservative) is private and not included here. This comparison is evidence, not proof.
 
 ## How to verify it yourself (technical details)

@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Formalising Supreme Court of India filing scrutiny: five rules in Catala and Lean 4"
+type: software
+authors:
+  - family-names: Aggarwal
+    given-names: Vaibhav
+    affiliation: Nyave
+version: 0.3.0
+date-released: "2026-12-23"
+license: Apache-2.0
+repository-code: "https://github.com/yogkshem-technology/filing-scrutiny-formalisation"
+url: "https://nyave.in"
+keywords:
+  - rules as code
+  - Supreme Court of India
+  - Special Leave Petition
+  - Catala
+  - Lean 4
+  - formal verification

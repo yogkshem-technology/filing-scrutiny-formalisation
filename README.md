@@ -1,4 +1,4 @@
-# Supreme Court Filing Scrutiny — Open-Source Formal Rules
+# Supreme Court Filing Scrutiny: Open-Source Formal Rules
 
 This repository takes five real rules that India's Supreme Court Registry uses to check Special Leave Petitions and turns them into **auditable, machine-checked code**.
 
@@ -39,7 +39,7 @@ Each rule is linked to one real, public Supreme Court defect sheet in [`exhibits
 
 Every time the repository updates, GitHub Actions automatically rebuilds both versions from scratch and checks that the Lean proofs use no shortcuts (`sorry`, `native_decide`, or axioms outside a short permitted list).
 
-## What this proves — and what it doesn't
+## What this proves, and what it doesn't
 
 - **It proves:** The five-rule formal model satisfies the properties we declared for it, reproducibly and with no skipped proof steps. It is not a claim that no contradiction of any kind exists.
 - **It does not prove:** anything about Nyave's production system, or that a court will always read a rule the same way. A proof checks the consequences of a model; lawyers still decide whether the model reflects the law correctly.
